@@ -83,13 +83,13 @@ test_that("coloc_pip returns correct structure", {
   expect_true(all(c("nsnps1","nsnps2","nsnps_int", "PP.H3", "PP.H4") %in% names(res)))
 })
 
-test_that("coloc_pip with no overlap gives PP.H4=0", {
+test_that("coloc_pip with no overlap gives NA, not H3", {
   cs1 <- data.frame(snp = c("rs1", "rs2"), PP = c(0.6, 0.4))
   cs2 <- data.frame(snp = c("rs3", "rs4"), PP = c(0.7, 0.3))
   res <- coloc_pip(cs1, cs2, p1 = 1e-4, p2 = 1e-4, p12 = 1e-5)
   expect_equal(res[["nsnps_int"]], 0)
-  expect_equal(res[["PP.H4"]], 0)
-  expect_equal(res[["PP.H3"]], 1)
+  expect_true(is.na(res[["PP.H4"]]))
+  expect_true(is.na(res[["PP.H3"]]))
 })
 
 test_that("coloc_pip with full overlap and high PP gives high PP.H4", {
@@ -119,6 +119,37 @@ test_that("coloc_pip validates credible set format", {
   expect_error(coloc_pip(bad_cs, good_cs, p1 = 1e-4, p2 = 1e-4, p12 = 1e-5))
 })
 
+## ---- review fixes 4-6 ----
+
+test_that("check_PP rejects PPs outside [0,1], NA and zero sums", {
+  expect_error(check_PP(data.frame(snp = c("a", "b"), PP = c(1.5, -0.5))), "each PP")
+  expect_error(check_PP(data.frame(snp = c("a", "b"), PP = c(0.5, NA))), "NA")
+  expect_error(check_PP(data.frame(snp = "a", PP = 0)), "positive")
+})
+
+test_that("check_PP tolerates sums within 1e-6 of 1", {
+  expect_null(check_PP(data.frame(snp = c("a", "b"), PP = c(0.5, 0.5000001))))
+  expect_error(check_PP(data.frame(snp = c("a", "b"), PP = c(0.5, 0.50001))), "sum")
+})
+
+test_that("coloc_pip warns and gives NA for a truncated set", {
+  cs1 <- data.frame(snp = c("a", "b"), PP = c(0.2, 0.1))
+  cs2 <- data.frame(snp = c("a", "b"), PP = c(0.5, 0.5))
+  expect_warning(res <- coloc_pip(cs1, cs2), "min_alpha")
+  expect_true(is.na(res[["PP.H4"]]))
+  expect_false(is.na(coloc_pip(cs1, cs2, min_alpha = 0.1)[["PP.H4"]]))
+})
+
+test_that("sign agreement ignores NA and zero betas and has a weighted form", {
+  cs1 <- data.frame(snp = c("a", "b", "c", "d"), PP = c(0.6, 0.2, 0.1, 0.1),
+                    beta = c(1, -1, NA, 0))
+  cs2 <- data.frame(snp = c("a", "b", "c", "d"), PP = c(0.5, 0.3, 0.1, 0.1),
+                    beta = c(2, 1, 1, 1))
+  res <- coloc_pip(cs1, cs2)
+  expect_equal(res[["freq_sign_agree"]], 0.5)
+  expect_equal(res[["freq_sign_agree_weighted"]], (0.6 * 0.5) / (0.6 * 0.5 + 0.2 * 0.3))
+})
+
 ## library(coloc)
 data(coloc_test_data)
 attach(coloc_test_data)
@@ -141,9 +172,23 @@ test_that("colocalises when it should", {
     expect_gt(coloc_pip(cs.D2,cs.D3a)["PP.H4"], .99)
     expect_gt(coloc_pip(cs.D4,cs.D3a)["PP.H4"], 0.99)
 })
+## no shared SNPs now gives NA rather than 0 (NEWS 7.0.3.9001)
+not_coloc <- function(x) is.na(x) || x < .1
 test_that("doesn't colocalise when it shouldn't", {
-    expect_lt(coloc_pip(cs.D1,cs.D3b)["PP.H4"], .1)
-    expect_lt(coloc_pip(cs.D2,cs.D3b)["PP.H4"], .1)
-    expect_lt(coloc_pip(cs.D4,cs.D3b)["PP.H4"], .1)
+    expect_true(not_coloc(coloc_pip(cs.D1,cs.D3b)[["PP.H4"]]))
+    expect_true(not_coloc(coloc_pip(cs.D2,cs.D3b)[["PP.H4"]]))
+    expect_true(not_coloc(coloc_pip(cs.D4,cs.D3b)[["PP.H4"]]))
+})
+## complete sets reproduce coloc.abf's H4 / (H3 + H4)
+fm <- function(d) {
+  x <- finemap.abf(d); x <- x[x$snp != "null", ]
+  data.frame(snp = x$snp, PP = x$SNP.PP / sum(x$SNP.PP))
+}
+test_that("coloc_pip on complete sets matches coloc.abf", {
+  for (p12 in c(5e-6, 1e-5)) {
+    r <- suppressMessages(coloc.abf(D1, D2, p12 = p12))$summary
+    expect_equal(coloc_pip(fm(D1), fm(D2), p12 = p12)[["PP.H4"]],
+                 unname(r["PP.H4.abf"] / (r["PP.H4.abf"] + r["PP.H3.abf"])), tolerance = 1e-4)
+  }
 })
 detach(coloc_test_data)

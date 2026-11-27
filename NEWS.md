@@ -1,3 +1,16 @@
+# coloc 7.0.3.9001 (fork twillis209/coloc, branch coloc-pip)
+* `coloc_pip()`: sets that share no SNP give `PP.H3 = PP.H4 = NA` (was 0 and 1),
+  so "no shared SNPs" can't be mistaken for H3. `nsnps_int` is 0 in that case.
+* `coloc_pip()`: new `min_alpha` (default 0.5); a set whose PPs sum to less
+  gives NA with a warning, since the formula renormalises each set to sum 1.
+* `check_PP()`: every PP must be in [0,1] and not NA, the sum positive and at
+  most 1 + 1e-6.
+* `freq_sign_agree` ignores NA and zero betas; new `freq_sign_agree_weighted`
+  weights each shared SNP by `PP.x * PP.y`.
+* Documented: SNP IDs are matched exactly (GRCh38 `chr_pos_ref_alt`, alt =
+  effect allele, in the query functions), the `p12` default of 5e-6, and that
+  PP.H4 is conditional on H3 or H4.
+
 # coloc 7.0.2
 * adds options to query r7 eqtl catalogue
 * uses split eqtl catalogue files to avoid large downloads

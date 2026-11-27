@@ -4,27 +4,29 @@
 \alias{coloc_pip}
 \title{An approximation to coloc using only information from fine-mapped credible sets.}
 \usage{
-coloc_pip(cs1, cs2, p1 = 1e-04, p2 = 1e-04, p12 = 5e-06)
+coloc_pip(cs1, cs2, p1 = 1e-04, p2 = 1e-04, p12 = 5e-06, min_alpha = 0.5)
 }
 \arguments{
 \item{cs1}{credible set 1}
 
 \item{cs2}{credible set 2}
 
-\item{p1}{prior probability a SNP is associated with trait 1,
-default 1e-4}
+\item{p1}{prior probability a SNP is associated with trait 1, default 1e-4}
 
-\item{p2}{prior probability a SNP is associated with trait 2,
-default 1e-4}
+\item{p2}{prior probability a SNP is associated with trait 2, default 1e-4}
 
 \item{p12}{prior probability a SNP is associated with both traits,
-default 1e-5}
+default 5e-6 (note: \code{coloc.abf} uses 1e-5)}
+
+\item{min_alpha}{smallest sum of PPs accepted for either set, default 0.5}
 }
 \value{
 a named vector containing the number of SNPs found in each
 credible set (nsnps1, nsnps2), the number in both credible
-sets (nsnps_int) and the posterior probabilities of H3 and H4
-(PP.H3 and PP.H4)
+sets (nsnps_int), the posterior probabilities of H3 and H4
+(PP.H3 and PP.H4; NA if the sets share no SNP or a set is
+below \code{min_alpha}) and the sign agreement
+(freq_sign_agree, freq_sign_agree_weighted; NA without betas)
 }
 \description{
 A credible set should be passed in the form of a list, data.frame,
@@ -39,17 +41,32 @@ vectors.  The object should contain at a minimim
 
 Each cs may additionally contain a column
 \itemize{
-\item beta: the estimated per all snp effect on the trait
+\item beta: the estimated per allele effect of the snp on the trait
 }
 
-If they both do, then the returned object will also include
-"freq_sign_agree", which is the proportion of snps in both
-credible sets for which the difrection of effects (sign of beta)
-agrees. This is a useful quantity to be able to say
-"higher gene expression associates with higher (lower) disease risk"
-when freq_sign_agree=1 (0). If 0 < freq_sign_agree < 1 then there
-is some disagreement between SNPs and users are invited to
-investigate potential causes of this further.
+SNPs are matched across the two sets by exact string equality of
+\code{snp}, so both sets must use the same identifiers. The query
+functions use GRCh38 \code{chr_pos_ref_alt} identifiers (e.g.
+\code{"6_100_A_G"}), and \code{beta} is then the effect of the alt
+allele. A SNP whose alleles are written the other way round in one
+set does not match.
+
+PP.H4 here is conditional on H3 or H4 (both traits have a causal
+variant in the region); hypotheses H0-H2 are not considered, so it
+is not comparable to the PP.H4 of \code{coloc.abf} for weak
+signals. With complete credible sets it reproduces
+\code{coloc.abf}'s PP.H4 / (PP.H3 + PP.H4). The \code{alpha1 *
+alpha2} term in \code{clPP_to_coloc} renormalises each set to sum
+1, which is fine for 95\\% sets but not for fragments of a set, so
+sets whose PPs sum to less than \code{min_alpha} give NA with a
+warning.
+
+If both sets contain beta, the result also includes
+"freq_sign_agree", the proportion of shared snps with informative
+(non-NA, non-zero) betas in both sets whose effect directions
+agree, and "freq_sign_agree_weighted", the same weighted by
+\code{PP.x * PP.y}. A value of 1 (0) supports "higher gene
+expression associates with higher (lower) disease risk".
 }
 \examples{
 cs1 <- data.frame(snp=c("s1","s2"), PP=c(0.05,0.9))

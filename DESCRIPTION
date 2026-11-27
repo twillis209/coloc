@@ -25,7 +25,7 @@ Suggests:
     ggrepel (>= 0.9.0),
     ggtext
 Title: Colocalisation Tests of Two Genetic Traits
-Version: 7.0.3
+Version: 7.0.3.9001
 Date: 2026-10-20
 Authors@R: c(person("Chris", "Wallace", role=c("aut","cre"), email = "cew54@cam.ac.uk"),
     person("Claudia","Giambartolomei", role="aut", email="claudia.giambartolomei.10@ucl.ac.uk"),
@@ -65,3 +65,4 @@ Depends:
 LazyData: true
 LazyDataCompression: xz
 Config/roxygen2/version: 8.1.0
+RoxygenNote: 7.3.3

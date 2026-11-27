@@ -21,14 +21,11 @@ clPP_to_coloc(
 
 \item{alpha2}{size of credible set 2}
 
-\item{p1}{prior probability a SNP is associated with trait 1,
-default 1e-4}
+\item{p1}{prior probability a SNP is associated with trait 1, default 1e-4}
 
-\item{p2}{prior probability a SNP is associated with trait 2,
-default 1e-4}
+\item{p2}{prior probability a SNP is associated with trait 2, default 1e-4}
 
-\item{p12}{prior probability a SNP is associated with both traits,
-default 1e-5}
+\item{p12}{prior probability a SNP is associated with both traits, default 5e-6}
 
 \item{h4_only}{set TRUE if you only want PP.H4 returned}
 }
